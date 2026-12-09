@@ -667,6 +667,40 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     await msg({ type: 'stop' }); await settle(6);
   }
 
+  console.log('# a finished channel restarts its stream');
+  {
+    const sx = clone(store.settings);
+    sx.channels = ['other', 'charlyne'].map((name) => ({ name, enabled: true, profileId: 'always' }));
+    sx.options.pinChannels = []; sx.options.secondTab = false; sx.options.waitForChest = false; sx.options.rushLongStreams = false; sx.options.whenAllDone = 'top';
+    await msg({ type: 'saveSettings', settings: sx });
+    liveMap = { charlyne: 'c1', other: 'o1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(15);
+    await msg({ type: 'markDone', name: 'charlyne', done: true }); await settle(12);
+    await msg({ type: 'markDone', name: 'other', done: true }); await settle(12);
+    check('both done: farming the top channel', st().current === 'other' && st().credit.charlyne.done, [st().current]);
+    liveMap.charlyne = 'c2'; // she restarted: new stream id
+    advance(61000); await tick(); await settle(12);
+    check('restart logged', store.log.some((l) => /charlyne started a new stream — its streak counts again/.test(l.text)), store.log.slice(0, 3));
+    check('restarted channel needs its streak again', !(await msg({ type: 'getStatus' })).queue.find((q) => q.name === 'charlyne').credited);
+    check('and the tab goes there', st().current === 'charlyne', st().current);
+
+    console.log('# restart while the live check is failing (scan fallback)');
+    await msg({ type: 'markDone', name: 'charlyne', done: true }); await settle(12);
+    gqlFail = true;
+    let scan = await msg({ type: 'scan' }); let scanTab = st().scanTabId;
+    await msg({ type: 'followingLive', names: ['other'], loggedIn: true }, scanTab); await settle(10); // charlyne went offline
+    advance(61000); await tick(); await settle(10);
+    check('scan: charlyne offline', !st().live.charlyne.live, st().live.charlyne);
+    advance(61000);
+    scan = await msg({ type: 'scan' }); scanTab = st().scanTabId;
+    await msg({ type: 'followingLive', names: ['other', 'charlyne'], loggedIn: true }, scanTab); await settle(10); // back live
+    advance(61000); await tick(); await settle(12);
+    check('scan: back live with a new key, not the old stream id', st().live.charlyne.live && st().live.charlyne.streamId !== 'c2', st().live.charlyne);
+    check('scan: restarted channel is not counted as done', !(await msg({ type: 'getStatus' })).queue.find((q) => q.name === 'charlyne').credited);
+    gqlFail = false;
+    await msg({ type: 'stop' }); await settle(6);
+  }
+
   console.log('# who am I / followed / empty list');
   {
     await msg({ type: 'hello', me: 'OGComfuzio' }, 777);

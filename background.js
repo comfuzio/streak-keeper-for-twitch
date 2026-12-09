@@ -334,21 +334,26 @@ async function refreshLive(settings, state, force) {
   const now = Date.now();
   if (!force && now - state.liveCheckedAt < LIVE_TTL_MS) return;
   state.liveCheckedAt = now;
+  const restarted = [];
   try {
     const result = await fetchLive(names);
-    for (const n of names) state.live[n] = { ...result[n], checkedAt: now, source: 'api' };
+    for (const n of names) {
+      const next = { ...result[n], checkedAt: now, source: 'api' };
+      if (next.live && next.streamId && isRestart(state, n, next.streamId)) restarted.push(n);
+      state.live[n] = next;
+    }
     state.apiError = null;
   } catch (e) {
     state.apiError = String((e && e.message) || e);
-    // Fall back to the most recent Following-page scan.
+    // Fall back to the most recent Following-page scan. The scan has no stream ids: a channel that
+    // was offline and is live again is a new stream (a restart), so it gets a new key, never the old id.
     if (state.lastScan && now - state.lastScan.at < SCAN_FALLBACK_VALID_MS) {
       for (const n of names) {
-        state.live[n] = {
-          live: state.lastScan.names.includes(n),
-          streamId: (state.live[n] && state.live[n].streamId) || null,
-          checkedAt: state.lastScan.at,
-          source: 'scan'
-        };
+        const prev = state.live[n];
+        const live = state.lastScan.names.includes(n);
+        const streamId = !live ? null : prev && prev.live && prev.streamId ? prev.streamId : `scan-${state.lastScan.at}`;
+        if (live && isRestart(state, n, streamId)) restarted.push(n);
+        state.live[n] = { live, streamId, checkedAt: state.lastScan.at, source: 'scan' };
       }
     } else {
       // No usable answer for a while: don't keep trusting old "live" flags.
@@ -358,6 +363,17 @@ async function refreshLive(settings, state, force) {
       }
     }
   }
+  for (const n of restarted) {
+    await addLog('info', n, `${n} started a new stream — its streak counts again, back in the queue`);
+  }
+}
+
+/** A channel whose earlier stream is done went live with a different stream (restart or new broadcast). */
+function isRestart(state, name, newKey) {
+  const c = state.credit[name];
+  if (!c || !c.done || !c.streamKey || c.streamKey === newKey || c.restartLogged) return false;
+  c.restartLogged = true;
+  return true;
 }
 
 /* --------------------------------------------------- streak / credit */
