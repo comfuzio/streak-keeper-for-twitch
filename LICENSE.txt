@@ -1,0 +1,46 @@
+Streak Keeper for Twitch
+Source-Available License (view and contribute only)
+
+Copyright (c) 2026 e-arena.gr. All rights reserved.
+
+This is NOT an open-source license. The source code is public so people can
+read it, report problems and propose improvements. It is not free to reuse.
+
+1. Using the extension
+   You may install and use Streak Keeper for Twitch for your own personal use,
+   whether you get it from the Chrome Web Store, Firefox Add-ons or build it
+   from this repository.
+
+2. Viewing and contributing
+   You may read the source code, fork this repository on GitHub, and change
+   your fork only to develop, test and propose changes back to this repository
+   (pull requests, issues, discussions).
+
+3. Not allowed without prior written permission from e-arena.gr
+   a) Copying, redistributing, publishing, sublicensing, selling or uploading
+      the software or any part of it (code, icons, images, texts) anywhere,
+      including extension stores, websites and package registries.
+   b) Publishing a modified, derived or renamed version of it, or using
+      substantial parts of its code in another product.
+   c) Using the name "Streak Keeper", its icon or logo for another product, or
+      in a way that suggests e-arena.gr endorses it.
+   Forks on GitHub must keep this license and all copyright notices, and must
+   not be published, packaged or presented as a separate product.
+
+4. Contributions
+   By submitting a contribution (for example a pull request) you agree to the
+   contributor terms in CONTRIBUTING.md.
+
+5. Ending
+   If you break these terms, your permissions under sections 1 and 2 end
+   automatically.
+
+6. No warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+"Twitch" is a trademark of Twitch Interactive, Inc. This extension is not
+affiliated with, endorsed or sponsored by Twitch Interactive, Inc.
+
+Questions or permission requests: comfuzio@comfuzio.eu

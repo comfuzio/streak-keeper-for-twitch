@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Streak Keeper for Twitch",
+  "short_name": "Streak Keeper",
+  "version": "1.2.0",
+  "description": "Keeps your Twitch watch streaks alive: rotates through your channels, watches two streams at once and auto-claims bonus points.",
+  "homepage_url": "https://e-arena.gr",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "alarms", "tabs"],
+  "host_permissions": [
+    "https://www.twitch.tv/*",
+    "https://gql.twitch.tv/*",
+    "https://e-arena.gr/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.twitch.tv/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Streak Keeper for Twitch",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  }
+}

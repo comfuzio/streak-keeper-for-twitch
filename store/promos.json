@@ -1,0 +1,15 @@
+{
+  "promoteUrl": "https://e-arena.gr",
+  "channels": [
+    {
+      "name": "ogcomfuzio",
+      "label": "Developer",
+      "text": "Made this extension. Follow if you like it!"
+    },
+    {
+      "name": "nalaplayss",
+      "label": "Featured",
+      "text": "Let's help her reach 1,000 followers!"
+    }
+  ]
+}

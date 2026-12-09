@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<!-- Streak Keeper for Twitch | (c) 2026 e-arena.gr | All rights reserved. See LICENSE.txt. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Streak Keeper for Twitch</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img class="logo" src="icons/icon32.png" alt="" width="20" height="20">
+      <span>Streak Keeper</span>
+    </div>
+    <button id="runBtn" class="run">Start</button>
+  </header>
+
+  <section id="permBox" class="permbar" hidden>
+    <span>Streak Keeper isn't allowed to use twitch.tv, so it can't watch or claim anything.</span>
+    <button id="permBtn">Allow</button>
+  </section>
+
+  <section id="promoBox" class="promobar" hidden>
+    <div class="promohead">
+      <span>Suggested channels</span>
+      <a id="promoteLink" href="https://e-arena.gr" target="_blank" rel="noopener" title="Get your channel listed here">Promote yours</a>
+      <button id="hidePromos" class="link" title="Hide this section (turn it back on in Settings)">hide</button>
+    </div>
+    <ul id="promos" class="promos"></ul>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="channels">Channels</button>
+    <button class="tab" data-tab="schedules">Schedules</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <main>
+    <section id="tab-dashboard" class="panel active">
+      <div class="card">
+        <div class="row">
+          <span class="label">Tab 1</span>
+          <strong id="cur">—</strong>
+          <span id="badge" class="badge s-idle">Idle</span>
+        </div>
+        <p id="statusText" class="muted">Not running</p>
+        <div class="progress"><div id="bar"></div></div>
+        <div class="btns">
+          <button id="skipBtn" title="Skip the current channel for 30 minutes">Skip</button>
+          <button id="refreshBtn" title="Re-check which channels are live">Check live</button>
+          <button id="scanBtn" title="Open your Following › Live page in a background tab and read it">Scan following</button>
+          <button id="showTabBtn" title="Switch to the tab the extension is watching in">Show tab</button>
+        </div>
+      </div>
+
+      <div id="tab2Section" hidden>
+        <h3>Second farming tab</h3>
+        <div id="tab2Card" class="card pin"></div>
+      </div>
+
+      <h3>Rotation queue <span id="hourNow" class="muted small"></span></h3>
+      <ul id="queue" class="list"></ul>
+
+      <div id="scanResult" class="muted small"></div>
+      <div id="scanAdd" class="scanadd" hidden></div>
+      <div id="apiError" class="warn small"></div>
+
+      <h3>Today's streaks <span id="reportCount" class="muted small"></span></h3>
+      <ul id="report" class="report"></ul>
+
+      <h3>Recent activity <button id="clearLog" class="link">clear</button></h3>
+      <ul id="log" class="log"></ul>
+    </section>
+
+    <section id="tab-channels" class="panel">
+      <form id="addForm" class="add">
+        <input id="newName" placeholder="Twitch username or URL" autocomplete="off" spellcheck="false">
+        <select id="newProfile"></select>
+        <button type="submit">Add</button>
+      </form>
+      <p class="muted small">Order = priority. Channels whose profile is active right now go first, then Always Active ones. 📌 pins up to 3 channels that always go first (📌1 before 📌2…). For two channels at once, turn on "Use 2 farming tabs" in Settings.</p>
+      <ul id="channelList" class="list"></ul>
+    </section>
+
+    <section id="tab-schedules" class="panel">
+      <p class="muted small">Hours are local time (end hour is exclusive). Ranges may wrap past midnight, e.g. 18 → 02. Same start and end = all day.</p>
+      <ul id="profileList" class="list"></ul>
+      <button id="addProfile" class="wide">+ Add profile</button>
+    </section>
+
+    <section id="tab-settings" class="panel">
+      <label class="opt num">Farming tab audio
+        <select data-opt="audioMode">
+          <option value="low">Low volume</option>
+          <option value="mute">Muted</option>
+          <option value="none">Don't touch</option>
+        </select>
+      </label>
+      <label class="opt num" id="volumeRow">Low volume level (%)
+        <input type="number" min="1" max="100" data-opt="volumePercent">
+      </label>
+      <p class="muted small">The audio setting is applied during the first minute of each stream and whenever you change it here, then left alone, so you can turn a farming tab up while you actually watch.</p>
+      <label class="opt"><input type="checkbox" data-opt="lowQuality"> Force lowest quality (160p)</label>
+      <label class="opt"><input type="checkbox" data-opt="secondTab"> Use 2 farming tabs (two channels at once, both rotate)</label>
+      <label class="opt"><input type="checkbox" data-opt="finishCurrent"> Finish the current channel before switching to one that just went live</label>
+      <label class="opt"><input type="checkbox" data-opt="rushLongStreams"> Catch long streams first: a stream that has been live a long time and still needs its streak goes next (after pins), before it ends</label>
+      <label class="opt num" id="rushRow">…when it has been live for at least (hours)
+        <input type="number" min="1" max="24" data-opt="rushHours">
+      </label>
+      <label class="opt"><input type="checkbox" data-opt="rotateOnClaim"> Rotate to next channel after a bonus chest is claimed</label>
+      <label class="opt num">When every streak is done
+        <select data-opt="whenAllDone">
+          <option value="top">Go to top live channel</option>
+          <option value="stay">Stay on current</option>
+        </select>
+      </label>
+      <p class="muted small">"Top" is the highest live channel in your Channels list, so put your favourites first to farm points there once all streaks are saved.</p>
+      <label class="opt"><input type="checkbox" data-opt="shareStreaks"> Share watch-streak milestones in chat (clicks Twitch's "Share" on the "streak reached" popup in farming tabs)</label>
+      <label class="opt"><input type="checkbox" data-opt="claimInAllTabs"> Also auto-claim bonus chests in my normal Twitch tabs</label>
+      <label class="opt"><input type="checkbox" data-opt="showSuggestions"> Show suggested channels (list from e-arena.gr)</label>
+      <label class="opt"><input type="checkbox" data-opt="lightTabs"> Lighten farming tabs: hide chat messages there to save CPU/GPU (bonus chests still get claimed)</label>
+      <label class="opt"><input type="checkbox" data-opt="labelTabs"> Label farming tabs (title "▶ channel · SK 1" and a numbered tab icon)</label>
+      <label class="opt"><input type="checkbox" data-opt="wakeTabs"> Wake a farming tab whose stream won't start in the background (shows it for 4 seconds, then switches back to your tab)</label>
+      <label class="opt"><input type="checkbox" data-opt="pinTab"> Pin the farming tabs when they open (pinned tabs show only the icon, no title)</label>
+      <label class="opt num">Watch time before rotating (min)
+        <input type="number" min="1" max="240" data-opt="watchMinutes">
+      </label>
+      <label class="opt"><input type="checkbox" data-opt="waitForChest"> After the watch time, stay until the bonus chest is claimed</label>
+      <label class="opt num" id="chestRow">…but move on after at most (min)
+        <input type="number" min="1" max="240" data-opt="chestMaxMinutes">
+      </label>
+      <label class="opt num">Auto-scan Following page every (min, 0 = off)
+        <input type="number" min="0" max="240" data-opt="autoScanMinutes">
+      </label>
+      <h3>Backup &amp; move to another browser</h3>
+      <p class="muted small">Export saves your channels, schedules and settings. Import them in Streak Keeper on another browser (e.g. Chrome → Opera GX).</p>
+      <div class="btns">
+        <button id="exportFile" title="Download a .json file with your channels, schedules and settings">Export file</button>
+        <button id="exportCopy" title="Copy your channels, schedules and settings to the clipboard">Copy</button>
+        <button id="importFileBtn" title="Load a file made with Export">Import file</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <textarea id="importText" class="importbox" rows="2" spellcheck="false" placeholder="…or paste exported text here"></textarea>
+      <div id="importPreview" class="importpreview" hidden>
+        <span id="importInfo"></span>
+        <button id="importApply" class="danger">Replace my settings</button>
+        <button id="importCancel">Cancel</button>
+      </div>
+      <p id="backupMsg" class="muted small"></p>
+
+      <p class="muted small">Streak Keeper by <a href="https://e-arena.gr" target="_blank" rel="noopener">e-arena.gr</a> · not affiliated with Twitch.</p>
+      <p class="muted small">Quality and volume are stored as Twitch player defaults, so your other Twitch tabs may also start at 160p / low volume until you change them there.</p>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

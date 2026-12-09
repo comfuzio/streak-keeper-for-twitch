@@ -1,0 +1,43 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please remove anything private from logs and screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did the extension do instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options: [Chrome, Opera GX, Opera, Edge, Brave, Firefox, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: Shown on chrome://extensions (or about:addons in Firefox)
+      placeholder: "1.2.0"
+  - type: dropdown
+    id: tabs
+    attributes:
+      label: Farming tabs
+      options: ["1 tab", "2 tabs"]
+  - type: textarea
+    id: log
+    attributes:
+      label: Recent activity
+      description: Copy the lines from the popup's Recent activity around the time it went wrong.
+      render: text
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: A screenshot of the popup's Dashboard helps a lot. Drag images here.
