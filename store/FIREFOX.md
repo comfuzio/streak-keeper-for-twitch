@@ -1,6 +1,6 @@
 # Firefox: test it, then publish on Firefox Add-ons (AMO)
 
-Package: `dist/streak-keeper-for-twitch-firefox-1.2.0.zip`. Rebuild both store packages any time with `node tools/build.js`.
+Package: `dist/streak-keeper-for-twitch-firefox-<version>.zip` (now 1.2.1). Rebuild both store packages any time with `node tools/build.js`.
 
 The Firefox build is the same code as the Chrome one, with its own manifest:
 - the add-on id `streak-keeper@e-arena.gr`. It's permanent: never change it after the first upload.
@@ -24,7 +24,7 @@ A temporary add-on is removed when Firefox closes. That's normal: the store vers
 
 1. Sign in at https://addons.mozilla.org/developers/ with a Mozilla account. Make one if needed and turn on two-step authentication; AMO requires it to submit.
 2. **Submit a New Add-on** › **On this site** (listed on AMO, updates are automatic).
-3. Upload `streak-keeper-for-twitch-firefox-1.2.0.zip`. Platform: Firefox (desktop). AMO runs its automatic checks; warnings are fine, errors must be fixed (tell me what it says).
+3. Upload `streak-keeper-for-twitch-firefox-1.2.1.zip`. Platform: Firefox (desktop). AMO runs its automatic checks; warnings are fine, errors must be fixed (tell me what it says).
 4. **"Do you need to submit source code?"** › **No**. The code isn't minified or bundled; the files are what reviewers read.
 5. Describe the add-on:
    - **Name:** Streak Keeper for Twitch

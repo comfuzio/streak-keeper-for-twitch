@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Streak Keeper for Twitch",
   "short_name": "Streak Keeper",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Keeps your Twitch watch streaks alive: rotates through your channels, watches two streams at once and auto-claims bonus points.",
   "homepage_url": "https://e-arena.gr",
   "minimum_chrome_version": "116",

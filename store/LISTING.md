@@ -5,9 +5,15 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.2.0.zip` (only after 1.1.0 is approved)
+Upload: `dist/streak-keeper-for-twitch-1.2.1.zip` (1.2.0 is live since 2026-12-09)
 
-### Changes in 1.2.0 (update these fields when you upload it)
+### Changes in 1.2.1
+No new permissions, so nothing to change in Privacy practices. Optionally add this line to the Description's ★ FEATURES list:
+`• Light on your PC: farming tabs run at 160p with chat messages hidden, so your CPU and GPU stay free for gaming and streaming`
+
+What's new: about 20% less CPU per farming tab (chat hidden there), much less work in every Twitch tab, restarted streams are counted as new streams again, a warning if the browser blocks access to twitch.tv, and the new view-and-contribute license text.
+
+### Changes in 1.2.0 (done)
 - Description: replace the ★ PRIVACY paragraph and add the "Suggested channels" bullet (both already updated below).
 - Privacy practices: add the `https://e-arena.gr/*` host permission justification (below).
 - Privacy policy page: re-upload `store/privacy-policy.html` (now mentions e-arena.gr).
