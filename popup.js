@@ -134,6 +134,7 @@ function renderDashboard(st) {
   for (const item of queue) {
     const tags = [];
     if (item.tab) tags.push(el('span', { class: 'tag tabtag', text: `tab ${item.tab}`, title: `Playing in farming tab ${item.tab}` }));
+    if (item.quick) tags.push(el('span', { class: 'tag rush', text: '⚡', title: '⚡ Priority: watched as soon as it goes live' }));
     if (item.pin) tags.push(el('span', { class: 'tag', text: `📌${item.pin}`, title: 'Pinned: goes first' }));
     tags.push(el('span', { class: 'tag', text: item.profile }));
     if (item.live && item.liveMs) tags.push(liveTag(item));
@@ -423,6 +424,17 @@ function renderChannels() {
             onclick: () => togglePin(c.name)
           });
         })(),
+        el('button', {
+          class: `icon pinbtn ${c.quick ? 'on' : ''}`,
+          text: '⚡',
+          title: c.quick
+            ? '⚡ Priority: goes live → watched right away, even in the middle of another channel. Click to turn off.'
+            : '⚡ Priority for short or random streams: when this channel goes live, switch to it right away (at any hour). Click to turn on.',
+          onclick: () => {
+            c.quick = !c.quick;
+            save();
+          }
+        }),
         profileSelect(c.profileId, (e) => {
           c.profileId = e.target.value;
           save();

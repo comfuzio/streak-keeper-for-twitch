@@ -701,6 +701,58 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     await msg({ type: 'stop' }); await settle(6);
   }
 
+  console.log('# the channel in the tab restarts its stream');
+  {
+    const sx = clone(store.settings);
+    sx.channels = ['charlyne', 'other'].map((name) => ({ name, enabled: true, profileId: 'always' }));
+    sx.options.pinChannels = []; sx.options.secondTab = false; sx.options.waitForChest = false; sx.options.rushLongStreams = false; sx.options.whenAllDone = 'top';
+    await msg({ type: 'saveSettings', settings: sx });
+    liveMap = { charlyne: 'k1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(15);
+    check('on charlyne', st().current === 'charlyne' && farmUrl() === 'https://www.twitch.tv/charlyne', [st().current, farmUrl()]);
+    const r0 = calls.reload;
+    advance(61000); await beat('charlyne'); await tick(); await settle(10);
+    check('same stream: no reload', calls.reload === r0, calls.reload - r0);
+    liveMap.charlyne = 'k2'; // ended and came back 2 minutes later as a new stream
+    advance(61000); await beat('charlyne', { playing: true }); await tick(); await settle(12);
+    check('new stream behind the tab: reloaded', calls.reload === r0 + 1, calls.reload - r0);
+    check('reload logged', store.log.some((l) => /charlyne restarted the stream — reloaded the tab to play the new one/.test(l.text)), store.log.slice(0, 3));
+    const q = (await msg({ type: 'getStatus' })).queue.find((x) => x.name === 'charlyne');
+    check('progress starts fresh for the new stream', q.watchedMs === 0 && !q.credited, q);
+    advance(61000); await beat('charlyne'); await tick(); await settle(10);
+    check('only once per restart', calls.reload === r0 + 1, calls.reload - r0);
+    await msg({ type: 'stop' }); await settle(6);
+  }
+
+  console.log('# ⚡ priority channel (short streams) cuts in');
+  {
+    const sx = clone(store.settings);
+    sx.channels = [
+      { name: 'longone', enabled: true, profileId: 'always' },
+      { name: 'papaya', enabled: true, profileId: 'morning', quick: true }
+    ];
+    sx.options.pinChannels = []; sx.options.secondTab = false; sx.options.waitForChest = false; sx.options.rushLongStreams = false; sx.options.finishCurrent = true;
+    const rr = await msg({ type: 'saveSettings', settings: sx });
+    check('⚡ flag saved', rr.settings.channels.find((c) => c.name === 'papaya').quick === true);
+    setHour(23); // papaya's "morning" schedule is not active now
+    liveMap = { longone: 'l1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(15);
+    check('starts on longone', st().current === 'longone', st().current);
+    for (let i = 0; i < 15; i++) { advance(20000); await beat('longone'); } // 5 minutes watched
+    liveMap.papaya = 'p1'; // she goes live, at an hour outside her schedule
+    advance(20000); await beat('longone'); await tick(); await settle(15);
+    check('cuts in right away, outside her schedule', st().current === 'papaya' && farmUrl() === 'https://www.twitch.tv/papaya', [st().current, farmUrl()]);
+    check('log says why', store.log.some((l) => /longone → papaya \(⚡ priority, went live/.test(l.text)), store.log.slice(0, 2));
+    const q = (await msg({ type: 'getStatus' })).queue;
+    check('queue: ⚡ first, interrupted channel kept its minutes', q[0].name === 'papaya' && q[0].quick && q.find((x) => x.name === 'longone').watchedMs >= 5 * 60000, q.map((x) => [x.name, x.watchedMs]));
+    advance(30000);
+    await msg({ type: 'markDone', name: 'papaya', done: true }); await settle(15);
+    check('then back to the interrupted channel', st().current === 'longone', st().current);
+    advance(61000); await beat('longone'); await tick(); await settle(10);
+    check('a ⚡ channel that is done does not cut in again', st().current === 'longone', st().current);
+    await msg({ type: 'stop' }); await settle(6);
+  }
+
   console.log('# who am I / followed / empty list');
   {
     await msg({ type: 'hello', me: 'OGComfuzio' }, 777);

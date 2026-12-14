@@ -100,6 +100,7 @@ h3 {
 .row strong { font-size: 15px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .label { color: var(--muted); }
 .muted { color: var(--muted); }
+.feedback { margin: 10px 0 2px; color: var(--muted); text-align: center; }
 .small { font-size: 11px; }
 .warn { color: var(--amber); margin-top: 4px; }
 #statusText { margin: 6px 0 8px; min-height: 18px; }
@@ -153,6 +154,8 @@ button.danger { border-color: var(--accent); background: var(--accent2); color: 
 .list .tag.hot { color: #bf94ff; border-color: rgba(145,71,255,.5); }
 .list .tag.rush { color: #ffb020; border-color: rgba(255,176,32,.5); }
 .list select { max-width: 108px; padding: 3px 4px; }
+#channelList li { flex-wrap: wrap; row-gap: 4px; }
+#channelList .name { flex: 1 0 120px; }
 .list input[type="text"] { flex: 1; padding: 3px 6px; }
 .list .hour { width: 62px; }
 .icon { padding: 2px 7px; font-size: 12px; line-height: 1.3; }
@@ -244,4 +247,4 @@ a.chlink:hover { text-decoration: underline; color: #bf94ff; }
 .opt { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--panel2); cursor: pointer; }
 .opt.num { justify-content: space-between; }
 .opt.num input { width: 70px; }
-.opt input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+.opt input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; flex: none; }

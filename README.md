@@ -16,7 +16,8 @@
 
 - **Watch streaks on autopilot**: add your channels, give each a schedule (Morning, Night, your own hours, or Always Active) and press Start.
 - **Auto-claims the Channel Points bonus chest**, in the farming tabs and, if you like, in your own Twitch tabs.
-- **Two streams at once**: an optional second tab rotates too. 📌 Pins always go first.
+- **Two streams at once**: an optional second tab rotates too. 📌 Pins go first.
+- **⚡ Priority for short streams**: streamers who go live at random times for an hour or two are watched the moment they go live.
 - **Live timers**: streams that have been on for hours and still need your streak go next, so you catch them before they end.
 - **Today's streaks** report: which channels got their streak, watch minutes, chests, and Twitch's own "N-stream streak" number.
 - **Raids**: it joins the raid, stays if the raided channel is on your list, otherwise moves on after a minute.
@@ -53,6 +54,8 @@ Not affiliated with, endorsed or sponsored by Twitch Interactive, Inc. "Twitch" 
 - **Recovery**: `chrome.alarms` fires every minute. It reloads the farming tab if it was discarded, has stopped sending heartbeats for 2.5 minutes, or is live but the player hasn't advanced for 3 minutes.
 - **Following scan**: "Scan following" opens `twitch.tv/directory/following/live` in a background tab, reads the live channels, then closes the tab. If the GraphQL check ever fails, the most recent scan is used as the source of live status.
 
+- **⚡ Priority (short or random streams)**: the ⚡ button in the Channels tab. When such a channel goes live and still needs its streak, the tab switches to it right away, even in the middle of another channel, at any hour whatever its schedule. The interrupted channel keeps its watched minutes and is finished afterwards.
+- **Restarts**: when a channel ends its stream and starts a new one, that's a new stream that needs its streak again. A farming tab that is still on the old stream's page is reloaded so it plays the new one.
 - **Two farming tabs**: Settings › "Use 2 farming tabs" runs a second tab that rotates exactly like the first, so two channels are watched at once (each on a different channel). **📌 Pins** (up to 3) mark channels that always go first, in pin order.
 - **Live timers / catch long streams first**: the queue shows how long each channel has been live (from Twitch's stream start time). With Settings › "Catch long streams first" on (default, 3 h), a stream that has been live that long and still needs its streak goes next after the pins, longest first, so it is watched before it ends. It never interrupts the current channel when "Finish the current channel" is on.
 - **Streak popups**: when Twitch shows "N-stream streak reached!" in a tab, the number is logged, shown as 🔥N in Today's streaks, and counts as watch time for that stream. With Settings › "Share watch-streak milestones in chat" on (off by default), the farming tabs click Twitch's own *Share* button on that popup. Detection reads the English popup text.

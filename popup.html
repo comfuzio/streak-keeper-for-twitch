@@ -71,6 +71,7 @@
 
       <h3>Recent activity <button id="clearLog" class="link">clear</button></h3>
       <ul id="log" class="log"></ul>
+      <p class="feedback small">Found a bug or have an idea? <a href="https://github.com/comfuzio/streak-keeper-for-twitch/issues/new/choose" target="_blank" rel="noopener">Tell us on GitHub</a></p>
     </section>
 
     <section id="tab-channels" class="panel">
@@ -79,7 +80,7 @@
         <select id="newProfile"></select>
         <button type="submit">Add</button>
       </form>
-      <p class="muted small">Order = priority. Channels whose profile is active right now go first, then Always Active ones. 📌 pins up to 3 channels that always go first (📌1 before 📌2…). For two channels at once, turn on "Use 2 farming tabs" in Settings.</p>
+      <p class="muted small">Order = priority. Channels whose profile is active right now go first, then Always Active ones. 📌 pins up to 3 channels that go first once the current channel is done (📌1 before 📌2…). ⚡ is for short or random streams: when that channel goes live, the tab switches to it right away, at any hour. For two channels at once, turn on "Use 2 farming tabs" in Settings.</p>
       <ul id="channelList" class="list"></ul>
     </section>
 
@@ -149,7 +150,9 @@
       </div>
       <p id="backupMsg" class="muted small"></p>
 
-      <p class="muted small">Streak Keeper by <a href="https://e-arena.gr" target="_blank" rel="noopener">e-arena.gr</a> · not affiliated with Twitch.</p>
+      <h3>Help &amp; feedback</h3>
+      <p class="small"><a href="https://github.com/comfuzio/streak-keeper-for-twitch/issues/new/choose" target="_blank" rel="noopener">Report a bug or suggest a feature</a> on GitHub. For bugs, copy the lines from Recent activity into the report.</p>
+      <p class="muted small">Streak Keeper by <a href="https://e-arena.gr" target="_blank" rel="noopener">e-arena.gr</a> · <a href="https://github.com/comfuzio/streak-keeper-for-twitch" target="_blank" rel="noopener">source on GitHub</a> · not affiliated with Twitch.</p>
       <p class="muted small">Quality and volume are stored as Twitch player defaults, so your other Twitch tabs may also start at 160p / low volume until you change them there.</p>
     </section>
   </main>

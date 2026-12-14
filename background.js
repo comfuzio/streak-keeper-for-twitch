@@ -172,7 +172,8 @@ function sanitizeSettings(raw) {
     .map((c) => ({
       name: cleanName(c.name),
       enabled: c.enabled !== false,
-      profileId: ids.has(String(c.profileId)) ? String(c.profileId) : alwaysId
+      profileId: ids.has(String(c.profileId)) ? String(c.profileId) : alwaysId,
+      quick: c.quick === true // ⚡ priority: short/random streams, cut in as soon as they go live
     }))
     .filter((c) => validName(c.name) && !seen.has(c.name) && seen.add(c.name));
   const o = m.options;
@@ -272,8 +273,10 @@ function priorityList(settings, date = new Date()) {
     if (!c.enabled) continue;
     const p = byId[c.profileId] || fallbackProfile;
     if (!p) continue;
-    if (p.always) always.push({ name: c.name, profile: p.name, tier: 1 });
-    else if (profileActive(p, hour)) timed.push({ name: c.name, profile: p.name, tier: 0 });
+    const quick = c.quick === true;
+    if (p.always) always.push({ name: c.name, profile: p.name, tier: 1, quick });
+    else if (profileActive(p, hour)) timed.push({ name: c.name, profile: p.name, tier: 0, quick });
+    else if (quick) always.push({ name: c.name, profile: p.name, tier: 1, quick }); // ⚡ channels count at any hour
   }
   const seen = new Set();
   return [...timed, ...always].filter((x) => !seen.has(x.name) && seen.add(x.name));
@@ -368,10 +371,15 @@ async function refreshLive(settings, state, force) {
   }
 }
 
+/** Twitch's own stream id (not a "scan-…" or "day-…" stand-in). */
+const realStreamId = (k) => !!k && !/^(scan|day)-/.test(String(k));
+
 /** A channel whose earlier stream is done went live with a different stream (restart or new broadcast). */
 function isRestart(state, name, newKey) {
   const c = state.credit[name];
   if (!c || !c.done || !c.streamKey || c.streamKey === newKey || c.restartLogged) return false;
+  // A scan's stand-in key turning into Twitch's real id is the same stream, not a restart.
+  if (String(c.streamKey).startsWith('scan-') && realStreamId(newKey)) return false;
   c.restartLogged = true;
   return true;
 }
@@ -473,6 +481,10 @@ function pickTarget(settings, state, rec = state) {
   const available = pool0.filter((x) => !(skipped[x.name] > now));
   const pool = available.length ? available : pool0;
   if (!pool.length) return null;
+  // ⚡ Priority channels (short or random streams) cut in right away, even mid-channel. The channel they
+  // interrupt keeps its watched minutes and is finished later.
+  const quick = pool.filter((x) => x.quick && !isCredited(state, x.name));
+  if (quick.length) return quick.find((x) => x.name === rec.current) || quick[0];
   if (settings.options.finishCurrent && rec.current) {
     // Don't abandon a channel half-way: stay until it is done, then move on in list order.
     const cur = pool.find((x) => x.name === rec.current);
@@ -670,6 +682,22 @@ async function evaluateSlot(settings, state, rec, reason) {
   }
 
   if (onChannel === target.name) {
+    // The channel restarted (new stream) while this tab was on it: Twitch doesn't switch an open page
+    // to the new stream by itself, so reload it.
+    const key = streamKey(state, target.name);
+    if (rec.loadedFor === target.name && realStreamId(rec.loadedKey) && realStreamId(key) && rec.loadedKey !== key) {
+      rec.loadedKey = key;
+      rec.current = target.name;
+      await chrome.tabs.reload(tab.id);
+      rec.navAt = Date.now();
+      rec.lastPlayingAt = 0;
+      rec.wakes = 0;
+      setStatus(rec, 'searching', `Loading ${target.name}'s new stream…`);
+      await addLog('recover', target.name, `${label}: ${target.name} restarted the stream — reloaded the tab to play the new one`);
+      return;
+    }
+    rec.loadedFor = target.name;
+    rec.loadedKey = key;
     if (rec.current !== target.name) {
       rec.current = target.name;
       await addLog('switch', target.name, `${label}: watching ${target.name} (${reason})`);
@@ -686,7 +714,11 @@ async function evaluateSlot(settings, state, rec, reason) {
   await saveState(state);
   await humanDelay();
   await navigate(rec, tab.id, TWITCH + target.name);
-  const why = settings.options.pinChannels.includes(target.name)
+  rec.loadedFor = target.name;
+  rec.loadedKey = streamKey(state, target.name);
+  const why = target.quick && !isCredited(state, target.name)
+    ? '⚡ priority, went live'
+    : settings.options.pinChannels.includes(target.name)
     ? 'pinned'
     : isRush(settings, state, target.name)
       ? `live ${fmtDur(liveFor(state, target.name))}, catching it before it ends`
@@ -799,6 +831,8 @@ async function joinRaid(settings, state, rec, to, now) {
   if (from && state.live[from]) state.live[from].live = false; // the raider ended (or is ending) the stream
   const listed = inList(settings, to);
   rec.raid = { from: from || null, to, at: now, listed };
+  rec.loadedFor = to;
+  rec.loadedKey = streamKey(state, to);
   rec.current = to;
   rec.navAt = now;
   rec.lastPlayingAt = 0;
@@ -1175,7 +1209,7 @@ async function getStatus() {
     const i = settings.options.pinChannels.indexOf(n);
     return i < 0 ? MAX_PINS : i;
   };
-  queueList.sort((a, b) => pinOrder(a.name) - pinOrder(b.name));
+  queueList.sort((a, b) => (b.quick ? 1 : 0) - (a.quick ? 1 : 0) || pinOrder(a.name) - pinOrder(b.name));
   for (const q of queueList) {
     q.tab = q.name === state.current ? 1 : settings.options.secondTab && q.name === state.pin.current ? 2 : 0;
     q.pin = settings.options.pinChannels.indexOf(q.name) + 1;

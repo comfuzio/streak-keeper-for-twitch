@@ -5,7 +5,13 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.2.1.zip` (1.2.0 is live since 2026-12-09)
+Upload: `dist/streak-keeper-for-twitch-1.3.0.zip`
+
+### Changes in 1.3.0
+No new permissions. Optionally add to the Description's ★ FEATURES list:
+`• ⚡ Priority for short streams: streamers who go live at random times for an hour or two are watched the moment they go live`
+
+What's new: ⚡ priority channels, a farming tab reloads when its channel restarts the stream, a "Report a bug or suggest a feature" link (GitHub) in the popup, tidier Settings and Channels rows.
 
 ### Changes in 1.2.1
 No new permissions, so nothing to change in Privacy practices. Optionally add this line to the Description's ★ FEATURES list:
