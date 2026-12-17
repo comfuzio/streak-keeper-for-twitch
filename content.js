@@ -32,6 +32,7 @@
   let audioUntil = 0;       // enforce audio setting until this time
   let audioArmed = false;   // window starts when playback first starts on a page
   let lastAudioKey = null;
+  let soundAllowed = null;  // may this page play with sound? null = not asked yet
   let gatePending = false;
   let qualityDone = false;
   let qualityAttempts = 0;
@@ -55,6 +56,8 @@
     timers.forEach(clearInterval);
     timers = [];
     if (observer) observer.disconnect();
+    document.removeEventListener('click', onGesture, true);
+    document.removeEventListener('keydown', onGesture, true);
   }
 
   function send(msg) {
@@ -89,7 +92,10 @@
       role = { farm: resp.farm, scan: !!resp.scan, slot: resp.slot === 2 ? 2 : 1, options: resp.options || {} };
       labelTab();
       applyLight();
-      if (role.farm && !prefsApplied) applyPlayerPrefs();
+      if (role.farm && !prefsApplied) {
+        applyPlayerPrefs();
+        checkSound();
+      }
       const key = audioKey(role.options);
       if (lastAudioKey !== null && key !== lastAudioKey) {
         audioUntil = Date.now() + AUDIO_ENFORCE_MS; // setting changed: apply it now
@@ -185,6 +191,50 @@
     }, 500);
   }
 
+  /*
+   * Browsers refuse sound in a page nobody has clicked in, unless they trust the site. Twitch then
+   * falls back to muted playback, and Chrome:
+   *   - pauses the video whenever a script tries to unmute it,
+   *   - pauses it for as long as the tab is hidden. Nothing a script does restarts it there.
+   * Only a real click in the page, or Sound: Allow for twitch.tv in the browser, lifts this.
+   * An AudioContext follows the same rule, so it answers the question without touching the player.
+   */
+  async function checkSound() {
+    if (navigator.userActivation && navigator.userActivation.hasBeenActive) {
+      soundAllowed = true;
+      return;
+    }
+    let ac = null;
+    try {
+      ac = new AudioContext();
+      for (let i = 0; i < 6 && ac.state !== 'running'; i++) await sleep(250);
+      if (soundAllowed !== true) soundAllowed = ac.state === 'running';
+    } catch {
+      soundAllowed = true; // can't tell: behave as if it is fine
+    }
+    if (ac) ac.close().catch(() => {});
+  }
+
+  const soundIsBlocked = () => role.farm && soundAllowed === false;
+
+  /** A real click or key press in a blocked farming tab: the browser allows sound now, so use it. */
+  function onGesture(e) {
+    if (!e.isTrusted || !soundIsBlocked()) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // e.g. the Escape key
+    soundAllowed = true;
+    setTimeout(() => {
+      const video = getVideo();
+      if (!video) return;
+      if (video.paused) video.play().catch(() => {});
+      // Already unmuted: that click was on Twitch's own unmute button, so keep the volume you chose.
+      if (video.muted) {
+        audioUntil = Date.now() + AUDIO_ENFORCE_MS;
+        enforceAudio(video);
+      }
+      setTimeout(heartbeat, 2500);
+    }, 400);
+  }
+
   async function ensureLowQuality() {
     if (qualityBusy) return;
     qualityBusy = true;
@@ -241,6 +291,11 @@
   function resumeIfPaused(video) {
     const now = Date.now();
     if (!video.paused || now - pageLoadedAt < 15000 || now - lastResumeAt < 20000) return;
+    if (soundIsBlocked()) {
+      // Only muted playback is allowed, and only while the tab is shown.
+      if (document.visibilityState !== 'visible') return;
+      video.muted = true;
+    }
     lastResumeAt = now;
     video.play().catch(() => {
       const playBtn = document.querySelector('button[data-a-target="player-play-pause-button"]');
@@ -467,7 +522,8 @@
       channel: info.channel,
       raid: info.raid,
       playing,
-      offline: info.page === 'channel' && !playing && looksOffline()
+      offline: info.page === 'channel' && !playing && looksOffline(),
+      soundBlocked: info.page === 'channel' && soundIsBlocked()
     });
     updateRole(resp);
   }
@@ -517,7 +573,7 @@
       audioArmed = true;
       audioUntil = Date.now() + AUDIO_ENFORCE_MS;
     }
-    enforceAudio(video);
+    if (soundAllowed) enforceAudio(video); // when blocked, trying to unmute would pause the stream
     if (
       role.options.lowQuality &&
       !qualityDone &&
@@ -622,6 +678,8 @@
 
   async function init() {
     startObserver();
+    document.addEventListener('click', onGesture, true);
+    document.addEventListener('keydown', onGesture, true);
     updateRole(await send({ type: 'hello', me: myLogin() }));
     timers.push(setInterval(watchPath, 1000));
     timers.push(setInterval(labelTab, 3000));

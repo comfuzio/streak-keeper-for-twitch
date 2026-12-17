@@ -5,7 +5,12 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.3.0.zip`
+Upload: `dist/streak-keeper-for-twitch-1.3.1.zip` (1.3.0 is live)
+
+### Changes in 1.3.1
+No new permissions and no listing text to change.
+
+What's new: fixes streams that kept pausing when the browser blocks sound for twitch.tv; the popup says when that happens and how to allow it; clicking once in such a tab starts it at your chosen volume.
 
 ### Changes in 1.3.0
 No new permissions. Optionally add to the Description's ★ FEATURES list:

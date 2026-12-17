@@ -753,6 +753,31 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     await msg({ type: 'stop' }); await settle(6);
   }
 
+  console.log('# sound blocked by the browser');
+  {
+    const sx = clone(store.settings);
+    sx.channels = [{ name: 'quiet', enabled: true, profileId: 'always' }];
+    sx.options.pinChannels = []; sx.options.secondTab = false; sx.options.audioMode = 'low';
+    await msg({ type: 'saveSettings', settings: sx });
+    liveMap = { quiet: 'q1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(15);
+    const blocked = async () => (await msg({ type: 'getStatus' })).soundBlocked.join();
+    advance(20000); await beat('quiet');
+    check('no hint when sound is fine', (await blocked()) === '', await blocked());
+    advance(20000); await beat('quiet', { soundBlocked: true });
+    check('hint for tab 1 when blocked', (await blocked()) === '1', await blocked());
+    const other = await chrome.tabs.create({ url: 'https://example.com/' });
+    await chrome.tabs.update(other.id, { active: true });
+    calls.activated.length = 0; st().lastPlayingAt = 0;
+    advance(20000); await beat('quiet', { playing: false, soundBlocked: true }); await settle(10);
+    check('paused by the browser: says so', st().status === 'blocked' && /paused/.test(st().statusText), [st().status, st().statusText]);
+    check('and the tab is not flashed for nothing', calls.activated.length === 0, calls.activated);
+    advance(20000); await beat('quiet', { soundBlocked: false });
+    check('hint goes away once sound works', (await blocked()) === '', await blocked());
+    await msg({ type: 'stop' }); await settle(6);
+    check('no hint when stopped', (await blocked()) === '', await blocked());
+  }
+
   console.log('# who am I / followed / empty list');
   {
     await msg({ type: 'hello', me: 'OGComfuzio' }, 777);

@@ -243,6 +243,7 @@ function updateBadge(state) {
     streak: ['✓', '#9147ff'],
     searching: ['…', '#d98c00'],
     offline: ['zz', '#6b6b6b'],   // running, but nothing on the list is live right now
+    blocked: ['!', '#d98c00'],     // the browser doesn't let the tab play
     error: ['!', '#d13438']
   };
   const [text, color] = state.running ? map[state.status] || ['ON', '#9147ff'] : ['', '#000000'];
@@ -548,6 +549,7 @@ function needsWake(settings, rec, msg, now) {
     msg.page === 'channel' &&
     !msg.playing &&
     !msg.offline &&
+    !msg.soundBlocked && // it would pause again as soon as the tab is hidden
     (rec.lastPlayingAt || 0) < (rec.navAt || 0) &&
     now - (rec.navAt || 0) > WAKE_AFTER_MS &&
     now - (rec.wokeAt || 0) > WAKE_EVERY_MS &&
@@ -597,7 +599,8 @@ async function checkTabHealth(rec, channel, state, label) {
     now - (rec.navAt || 0) > STUCK_NOT_PLAYING_MS &&
     now - (rec.lastPlayingAt || 0) > STUCK_NOT_PLAYING_MS
   ) {
-    why = 'player stuck (not playing)';
+    // Reloading also picks up a browser setting you changed in the meantime.
+    why = rec.soundBlocked ? 'is paused by the browser (sound not allowed for twitch.tv)' : 'player stuck (not playing)';
   }
   if (!why) return;
   await chrome.tabs.reload(tab.id);
@@ -625,7 +628,18 @@ async function closeSecondTab(state, why) {
 
 async function startScan(state) {
   if (state.scanTabId && (await getTab(state.scanTabId))) return false;
-  const tab = await chrome.tabs.create({ url: FOLLOWING_URL, active: false });
+  // Chrome blocks sound on a site after 20 or so visits where mostly nothing plays, and a scan is such
+  // a visit. Opened from the farming tab, it counts as part of that tab's visit instead.
+  let tab = null;
+  const farm = (await getTab(state.tabId)) || (await getTab(state.pin.tabId));
+  if (farm) {
+    try {
+      tab = await chrome.tabs.create({ url: FOLLOWING_URL, active: false, openerTabId: farm.id, windowId: farm.windowId });
+    } catch {
+      /* not supported here */
+    }
+  }
+  if (!tab) tab = await chrome.tabs.create({ url: FOLLOWING_URL, active: false });
   state.scanTabId = tab.id;
   state.scanStartedAt = Date.now();
   return true;
@@ -739,6 +753,8 @@ async function onSlotHeartbeat(msg, settings, state, rec) {
   const now = Date.now();
   rec.lastHeartbeat = now;
   if (msg.playing) rec.lastPlayingAt = now;
+  // The browser refuses sound here: the stream is muted, and paused while the tab is hidden.
+  if (msg.page === 'channel') rec.soundBlocked = !!msg.soundBlocked;
 
   const ch = msg.channel || null;
   const graceOver = now - rec.navAt > NAV_GRACE_MS;
@@ -807,6 +823,8 @@ async function onSlotHeartbeat(msg, settings, state, rec) {
       await saveState(state);
       later(() => evaluate('channel offline', { forceLive: true }), rand(1500, 4000));
       return;
+    } else if (msg.soundBlocked) {
+      setStatus(rec, 'blocked', `${ch} is paused: your browser doesn't let this tab play in the background`);
     } else {
       setStatus(rec, 'searching', `Waiting for ${ch}'s player to start…`);
     }
@@ -1219,6 +1237,9 @@ async function getStatus() {
     settings,
     state,
     tab2,
+    soundBlocked: state.running
+      ? [state.soundBlocked && 1, settings.options.secondTab && state.pin.soundBlocked && 2].filter(Boolean)
+      : [],
     me: who.me || null,
     followed: Array.isArray(who.followed) ? who.followed : [],
     history: Array.isArray(who.history) ? who.history.slice(0, 100) : [],

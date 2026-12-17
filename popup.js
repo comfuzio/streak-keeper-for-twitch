@@ -11,6 +11,7 @@ const STATUS_LABELS = {
   claimed: 'Bonus Claimed',
   streak: 'Streak Claimed',
   offline: 'Channel Offline',
+  blocked: 'Paused by browser',
   error: 'Error'
 };
 
@@ -92,6 +93,25 @@ async function save() {
 
 /* ---------------------------------------------------------- dashboard */
 
+const SOUND_STEPS = /Firefox/.test(navigator.userAgent)
+  ? 'To fix it: on twitch.tv, click the icon left of the address › Autoplay › Allow Audio and Video, then reload the tab.'
+  : 'To fix it: on twitch.tv, click the icon left of the address › Site settings › Sound › Allow, then reload the tab.';
+let soundTab = 1;
+
+function renderSound(tabs) {
+  $('#soundBox').hidden = !tabs.length;
+  if (!tabs.length) return;
+  soundTab = tabs[0];
+  $('#soundTitle').textContent = `🔇 Browser blocks sound in ${tabs.length > 1 ? 'both tabs' : `tab ${tabs[0]}`}`;
+  $('#soundShow').textContent = `Show tab ${soundTab}`;
+  $('#soundSteps').textContent = SOUND_STEPS;
+}
+
+$('#soundShow').addEventListener('click', async () => {
+  const r = await send({ type: 'showTab', which: soundTab === 2 ? 'pin' : 'main' });
+  if (r && r.error) $('#statusText').textContent = r.error;
+});
+
 function renderDashboard(st) {
   const { state, queue, log } = st;
 
@@ -105,6 +125,7 @@ function renderDashboard(st) {
   badge.textContent = STATUS_LABELS[status] || status;
   badge.className = `badge s-${status}`;
   $('#statusText').textContent = state.statusText || '';
+  renderSound(st.soundBlocked || []);
 
   const needMs = (st.settings.options.watchMinutes || 15) * 60000;
   const curItem = queue.find((q) => q.name === state.current);
