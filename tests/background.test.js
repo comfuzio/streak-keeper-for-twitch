@@ -778,6 +778,48 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     check('no hint when stopped', (await blocked()) === '', await blocked());
   }
 
+  console.log('# one live channel needs one tab');
+  {
+    const sx = clone(store.settings);
+    sx.channels = ['aone', 'btwo'].map((name) => ({ name, enabled: true, profileId: 'always' }));
+    sx.options.pinChannels = []; sx.options.secondTab = true; sx.options.rushLongStreams = false; sx.options.audioMode = 'low';
+    await msg({ type: 'saveSettings', settings: sx });
+    liveMap = { aone: 'a1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(20);
+    const p2 = async () => (await msg({ type: 'getStatus' })).tab2;
+    check('one live channel: tab 2 not open', st().current === 'aone' && st().pin.tabId == null && st().pin.status === 'parked' && (await p2()).open === false, [st().current, st().pin]);
+
+    liveMap.btwo = 'b1'; advance(61000); await beat('aone'); await tick(); await settle(20);
+    const t1 = st().tabId, t2 = st().pin.tabId;
+    check('second channel starts: tab 2 opens on it', t2 != null && st().pin.current === 'btwo' && tabs.get(t2).url === 'https://www.twitch.tv/btwo', st().pin);
+
+    await chrome.tabs.update(t2, { active: true }); calls.removed.length = 0; // tab 2 is the one on screen
+    delete liveMap.btwo; advance(61000); await beat('aone'); await tick(); await settle(20);
+    check('it ends: tab 2 closed, playing tab shown', calls.removed.join() === String(t2) && tabs.get(t1).active && st().pin.tabId == null, [calls.removed, st().pin]);
+    check('"use 2 tabs" stays on, still running', store.settings.options.secondTab === true && st().running && st().current === 'aone');
+
+    liveMap.btwo = 'b2'; advance(61000); await beat('aone'); await tick(); await settle(20);
+    const t3 = st().pin.tabId;
+    check('next start opens tab 2 again', t3 != null && st().pin.current === 'btwo', st().pin);
+
+    await chrome.tabs.update(t1, { active: true }); calls.removed.length = 0; // tab 1 on screen, and its channel ends
+    delete liveMap.aone; advance(61000); await msg({ type: 'heartbeat', page: 'channel', channel: 'btwo', playing: true }, t3); await tick(); await settle(20);
+    check('tab 1 ran out: playing tab 2 becomes tab 1', st().tabId === t3 && st().current === 'btwo' && st().running && st().pin.tabId == null, [st().tabId, t3, st().current, st().running]);
+    check('idle tab closed, playing tab shown and not reloaded', calls.removed.join() === String(t1) && tabs.get(t3).active && tabs.get(t3).url === 'https://www.twitch.tv/btwo', calls.removed);
+    const h = await msg({ type: 'hello' }, t3);
+    check('it now labels itself tab 1', h.farm && h.slot === 1, h);
+
+    const mine = await chrome.tabs.create({ url: 'https://example.com/' });
+    liveMap.aone = 'a2'; advance(61000); await beat('btwo'); await tick(); await settle(20);
+    await chrome.tabs.update(mine.id, { active: true });
+    delete liveMap.aone; advance(61000); await beat('btwo'); await tick(); await settle(20);
+    check('your own tab is never switched away from', tabs.get(mine.id).active && st().pin.tabId == null, st().pin);
+
+    delete liveMap.btwo; advance(61000); await beat('btwo'); await tick(); await settle(20);
+    check('nothing live: one waiting tab, no second', st().running && st().status === 'offline' && st().tabId === t3 && st().pin.tabId == null, [st().status, st().pin]);
+    await msg({ type: 'stop' }); await settle(6);
+  }
+
   console.log('# who am I / followed / empty list');
   {
     await msg({ type: 'hello', me: 'OGComfuzio' }, 777);

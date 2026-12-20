@@ -117,7 +117,7 @@ h3 {
 .s-watching { background: rgba(0,196,106,.15); color: var(--green); border-color: rgba(0,196,106,.4); }
 .s-searching, .s-blocked { background: rgba(224,161,0,.15); color: var(--amber); border-color: rgba(224,161,0,.4); }
 .s-claimed, .s-streak { background: rgba(145,71,255,.2); color: #bf94ff; border-color: rgba(145,71,255,.5); }
-.s-offline, .s-stopped, .s-idle { color: var(--muted); }
+.s-offline, .s-parked, .s-stopped, .s-idle { color: var(--muted); }
 .s-error { background: rgba(235,4,0,.15); color: #ff6b6b; border-color: rgba(235,4,0,.4); }
 
 .progress { height: 5px; background: var(--panel2); border-radius: 3px; overflow: hidden; }

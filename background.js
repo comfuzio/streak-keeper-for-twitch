@@ -626,6 +626,57 @@ async function closeSecondTab(state, why) {
   Object.assign(p, { current: null, status: 'idle', statusText: '' });
 }
 
+/* One live channel needs one tab. An idle second tab on the Following page is worse than useless: when
+   it is the one being shown, no video is on screen and the computer may go to sleep. */
+
+/** If `idleId` is the tab being shown, show the playing tab instead (doesn't raise the window). */
+async function showInstead(idleId, playingId) {
+  const idle = await getTab(idleId);
+  if (!idle || !idle.active || !(await getTab(playingId))) return;
+  try {
+    await chrome.tabs.update(playingId, { active: true });
+  } catch {
+    /* just closed */
+  }
+}
+
+/** Tab 2 has nothing to watch: close it until another channel goes live. */
+async function parkSecondTab(state) {
+  const p = state.pin;
+  if (p.tabId != null) {
+    await showInstead(p.tabId, state.tabId);
+    await closeSecondTab(state, 'Nothing else is live for tab 2 — closed it until another channel starts');
+  }
+  p.raid = null;
+  setStatus(p, 'parked', 'Nothing else is live, so this tab is closed. It opens again when another of your channels starts.');
+}
+
+const SLOT_FIELDS = ['tabId', 'current', 'status', 'statusText', 'statusAt', 'navAt', 'lastHeartbeat', 'lastPlayingAt', 'wakes', 'wokeAt', 'loadedFor', 'loadedKey', 'soundBlocked', 'raid'];
+
+/** Tab 1 ran out of channels while tab 2 is still playing the only live one: tab 2 becomes tab 1. */
+async function promoteSecondTab(settings, state) {
+  const p = state.pin;
+  if (!p.current || !(await getTab(p.tabId))) return;
+  if (!candidates(settings, state).some((x) => x.name === p.current)) return;
+  const tab = await getTab(state.tabId);
+  if (tab && inRaidDwell(state, channelFromUrl(tab.url || tab.pendingUrl || ''))) return;
+  if (pickTarget(settings, state, state)) return;
+
+  const idleId = state.tabId;
+  await showInstead(idleId, p.tabId);
+  for (const k of SLOT_FIELDS) state[k] = p[k];
+  Object.assign(p, { tabId: null, current: null, raid: null, soundBlocked: false });
+  await saveState(state); // before closing: a closed tab 1 means "stop"
+  if (tab) {
+    try {
+      await chrome.tabs.remove(idleId);
+    } catch {
+      /* already gone */
+    }
+  }
+  await addLog('info', state.current, `Only ${state.current} is live — closed the idle tab, tab 2 is now tab 1`);
+}
+
 async function startScan(state) {
   if (state.scanTabId && (await getTab(state.scanTabId))) return false;
   // Chrome blocks sound on a site after 20 or so visits where mostly nothing plays, and a scan is such
@@ -655,6 +706,7 @@ async function evaluate(reason, { forceLive = false } = {}) {
     return;
   }
   await refreshLive(settings, state, forceLive);
+  if (settings.options.secondTab) await promoteSecondTab(settings, state);
   await evaluateSlot(settings, state, state, reason);
   if (settings.options.secondTab) await evaluateSlot(settings, state, state.pin, reason);
   else await closeSecondTab(state, 'Second tab turned off — closed it');
@@ -663,8 +715,9 @@ async function evaluate(reason, { forceLive = false } = {}) {
 
 async function evaluateSlot(settings, state, rec, reason) {
   const label = slotLabel(state, rec);
-  const tab = await ensureTab(settings, state, rec);
-  const onChannel = channelFromUrl(tab.url || tab.pendingUrl || '');
+  // Tab 2 is only opened once there is something for it to watch.
+  let tab = rec === state ? await ensureTab(settings, state, rec) : await getTab(rec.tabId);
+  const onChannel = tab ? channelFromUrl(tab.url || tab.pendingUrl || '') : null;
   // A raid landed before its first heartbeat: don't pull the tab back.
   if (onChannel && rec.current && onChannel !== rec.current && /[?&]referrer=raid\b/.test(tab.url || '')) {
     await joinRaid(settings, state, rec, onChannel, Date.now());
@@ -672,8 +725,10 @@ async function evaluateSlot(settings, state, rec, reason) {
   if (inRaidDwell(rec, onChannel)) return;
   const target = pickTarget(settings, state, rec);
 
+  if (!target && rec !== state) return parkSecondTab(state);
+
   if (!target) {
-    if (rec.status !== 'offline' && rec === state) {
+    if (rec.status !== 'offline') {
       await addLog('offline', null, 'No scheduled channels are live — waiting');
     }
     rec.current = null;
@@ -687,13 +742,12 @@ async function evaluateSlot(settings, state, rec, reason) {
           ? 'All your channels are switched off in the Channels tab.'
           : state.apiError
             ? `Live check failed (${state.apiError}). Retrying every minute.`
-            : rec === state
-              ? 'None of your channels are live (or scheduled for this hour). Re-checking every minute.'
-              : 'No other live channel for this tab right now. Re-checking every minute.'
+            : 'None of your channels are live (or scheduled for this hour). Re-checking every minute.'
     );
     if (onChannel) await navigate(rec, tab.id, FOLLOWING_URL);
     return;
   }
+  if (!tab) tab = await ensureTab(settings, state, rec);
 
   if (onChannel === target.name) {
     // The channel restarted (new stream) while this tab was on it: Twitch doesn't switch an open page
@@ -1213,6 +1267,7 @@ async function getStatus() {
     const c = n && state.credit[n];
     const sameStream = c && c.streamKey === streamKey(state, n);
     tab2 = {
+      open: state.pin.tabId != null,
       current: n || null,
       live: !!(n && state.live[n] && state.live[n].live),
       liveMs: n ? liveFor(state, n) : 0,

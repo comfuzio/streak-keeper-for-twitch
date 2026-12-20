@@ -12,6 +12,7 @@ const STATUS_LABELS = {
   streak: 'Streak Claimed',
   offline: 'Channel Offline',
   blocked: 'Paused by browser',
+  parked: 'Not needed now',
   error: 'Error'
 };
 
@@ -332,7 +333,7 @@ function renderTab2(st) {
       'div',
       { class: 'btns' },
       el('button', { text: 'Skip', title: 'Skip this tab\'s channel for 30 minutes', disabled: !st.state.running || !t.current, onclick: async () => { await send({ type: 'skip', which: 2 }); refresh(); } }),
-      el('button', { text: 'Show tab', title: 'Switch to tab 2', disabled: !st.state.running, onclick: async () => { const r = await send({ type: 'showTab', which: 'pin' }); if (r.error) $('#statusText').textContent = r.error; } })
+      el('button', { text: 'Show tab', title: 'Switch to tab 2', disabled: !st.state.running || !t.open, onclick: async () => { const r = await send({ type: 'showTab', which: 'pin' }); if (r.error) $('#statusText').textContent = r.error; } })
     )
   );
 }

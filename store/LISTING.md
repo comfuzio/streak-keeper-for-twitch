@@ -5,7 +5,12 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.3.1.zip` (1.3.0 is live)
+Upload: `dist/streak-keeper-for-twitch-1.3.2.zip`
+
+### Changes in 1.3.2
+No new permissions and no listing text to change.
+
+What's new: when only one of your channels is live, the second tab closes until another one starts, so an idle page no longer sits on screen instead of the stream.
 
 ### Changes in 1.3.1
 No new permissions and no listing text to change.
