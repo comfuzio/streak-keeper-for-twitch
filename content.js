@@ -478,6 +478,36 @@
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
+  /* --------------------------------------------------- sidebar flames */
+  // Twitch puts a flame next to a followed live channel whose streak still needs you to watch, and
+  // takes it away once the streak counts. Recognised by its drawing, so it works in any language.
+  const FLAME_SELECTOR = 'path[d^="M11 4.5L9 2L4.80069"], svg[fill="#FFB31A" i], path[fill="#FFB31A" i]';
+
+  /** The sidebar lists only the first live channels: open up the rest, in farming tabs only. */
+  let sidebarOpened = false;
+  async function openSidebar() {
+    if (sidebarOpened || Date.now() - pageLoadedAt < 10000) return;
+    sidebarOpened = true;
+    for (let i = 0; i < 4 && alive(); i++) {
+      const more = document.querySelector('[data-a-target="side-nav-show-more-button"]');
+      if (!more) return;
+      more.click();
+      await sleep(rand(1200, 2500));
+    }
+  }
+
+  /** Channels with a flame, or null when the sidebar isn't there to read. */
+  function sidebarFlames() {
+    const cards = document.querySelectorAll('#side-nav a[href^="/"], .side-nav a[href^="/"]');
+    if (!cards.length) return null;
+    const names = new Set();
+    for (const a of cards) {
+      const name = a.getAttribute('href').slice(1).split(/[/?#]/)[0].toLowerCase();
+      if (/^[a-z0-9_]{2,25}$/.test(name) && !RESERVED.has(name) && a.querySelector(FLAME_SELECTOR)) names.add(name);
+    }
+    return [...names];
+  }
+
   /* --------------------------------------------- followed channels scan */
 
   function collectFollowingLive() {
@@ -523,7 +553,8 @@
       raid: info.raid,
       playing,
       offline: info.page === 'channel' && !playing && looksOffline(),
-      soundBlocked: info.page === 'channel' && soundIsBlocked()
+      soundBlocked: info.page === 'channel' && soundIsBlocked(),
+      flames: role.farm ? sidebarFlames() : null
     });
     updateRole(resp);
   }
@@ -567,6 +598,7 @@
 
     if (!role.farm || info.page !== 'channel') return;
     clickGates();
+    openSidebar();
     const video = getVideo();
     if (!video) return;
     if (!audioArmed && !video.paused && video.readyState >= 2) {

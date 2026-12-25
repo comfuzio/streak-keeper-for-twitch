@@ -820,6 +820,37 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     await msg({ type: 'stop' }); await settle(6);
   }
 
+  console.log('# sidebar flame as a backup');
+  {
+    const sx = clone(store.settings);
+    sx.channels = ['longlady', 'fav'].map((name) => ({ name, enabled: true, profileId: 'always' }));
+    sx.options.pinChannels = []; sx.options.secondTab = false; sx.options.waitForChest = false; sx.options.rushLongStreams = false; sx.options.whenAllDone = 'top';
+    sx.channels.reverse();
+    await msg({ type: 'saveSettings', settings: sx });
+    liveMap = { longlady: 'L1', fav: 'F1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(15);
+    const watch = async (ch) => { for (let i = 0; i < 48; i++) { advance(20000); await beat(ch, { flames: [ch] }); } await settle(15); };
+    const back = () => store.log.filter((l) => /flame for longlady/.test(l.text)).length;
+    await watch('fav'); await watch('longlady');
+    check('both done, back on the favourite', st().credit.longlady.done && st().credit.fav.done && st().current === 'fav', [st().current, st().credit]);
+    await beat('fav', { flames: ['longlady'] }); await settle(10);
+    check('flame just after finishing: ignored', back() === 0 && st().credit.longlady.done);
+    advance(11 * 60000); await beat('fav', { flames: null }); await beat('fav', { flames: [] }); await settle(10);
+    check('no flame: nothing happens', back() === 0 && st().current === 'fav');
+    await beat('fav', { flames: ['longlady', 'stranger'] }); await settle(15);
+    check('same stream, flame is back: goes there', back() === 1 && st().current === 'longlady' && !st().credit.longlady.done, [st().current, store.log[0]]);
+    check('shown in the queue, only for your channels', (await msg({ type: 'getStatus' })).queue.find((x) => x.name === 'longlady').flame && st().flames.join() === 'longlady', st().flames);
+    await watch('longlady');
+    advance(30 * 60000); await beat('fav', { flames: ['longlady'] }); await settle(15);
+    check('flame that never goes away: no loop', back() === 1 && st().current === 'fav', [back(), st().current]);
+    advance(3 * 3600000); await beat('fav', { flames: ['longlady'] }); await settle(15);
+    check('but tried again after 3 hours', back() === 2, back());
+    await msg({ type: 'markDone', name: 'longlady', done: true }); await settle(10);
+    advance(4 * 3600000); await beat('fav', { flames: ['longlady'] }); await settle(15);
+    check('your own "done" mark is respected', back() === 2, back());
+    await msg({ type: 'stop' }); await settle(6);
+  }
+
   console.log('# who am I / followed / empty list');
   {
     await msg({ type: 'hello', me: 'OGComfuzio' }, 777);

@@ -5,7 +5,12 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.3.2.zip`
+Upload: `dist/streak-keeper-for-twitch-1.3.3.zip`
+
+### Changes in 1.3.3
+No new permissions and no listing text to change.
+
+What's new: a channel that still has Twitch's streak flame in the sidebar goes back in the queue, even if the extension had counted it as done.
 
 ### Changes in 1.3.2
 No new permissions and no listing text to change.

@@ -930,6 +930,7 @@ function inRaidDwell(rec, onChannel, now = Date.now()) {
 const HISTORY_DAYS = 7;
 
 async function recordDone(channel, c, where) {
+  c.doneAt = Date.now();
   const d = await chrome.storage.local.get('history');
   const now = Date.now();
   const list = (Array.isArray(d.history) ? d.history : []).filter(
@@ -1042,6 +1043,32 @@ async function markDone(name, done) {
   await saveState(state);
   if (state.running) later(() => evaluate(done ? 'marked done' : 'marked not done'), 300);
   return { ok: true };
+}
+
+/* Backup for the stream ids: Twitch's own flame in the sidebar means "this live channel still needs you
+   for its streak". A channel we called done that still has one goes back in the queue. */
+const FLAME_GRACE_MS = 10 * 60 * 1000;      // Twitch may take a moment to remove it after we finish
+const FLAME_RETRY_MS = 3 * 3600 * 1000;     // same stream, still a flame after another go: don't loop on it
+
+async function noteFlames(names, tabId) {
+  const { settings, state } = await load();
+  if (!state.running || tabId == null || !slots(settings, state).some((r) => r.tabId === tabId)) return;
+  const now = Date.now();
+  const flames = [...new Set(names.map(cleanName))].filter((n) => inList(settings, n)).sort();
+  const back = [];
+  for (const n of flames) {
+    const c = state.credit[n];
+    if (!isCredited(state, n) || !(state.live[n] && state.live[n].live)) continue;
+    if (c.doneReason === 'manual') continue; // you said it's done
+    if (now - (c.doneAt || 0) < (c.flameAt ? FLAME_RETRY_MS : FLAME_GRACE_MS)) continue;
+    Object.assign(c, { done: false, doneReason: null, watchedMs: 0, claims: 0, lastBeat: 0, ownBeat: 0, twitchStreak: null, waitLogged: false, flameAt: now });
+    back.push(n);
+  }
+  if (!back.length && flames.join() === (state.flames || []).join()) return;
+  state.flames = flames;
+  await saveState(state);
+  for (const n of back) await addLog('info', n, `🔥 Twitch still shows a flame for ${n} — back in the queue`);
+  if (back.length) later(() => evaluate('streak flame'), 500);
 }
 
 async function onHeartbeat(msg, tabId) {
@@ -1254,6 +1281,7 @@ async function getStatus() {
       live: !!(state.live[x.name] && state.live[x.name].live),
       liveMs: liveFor(state, x.name),
       rush: isRush(settings, state, x.name),
+      flame: (state.flames || []).includes(x.name),
       credited: isCredited(state, x.name),
       skipped: (state.skipped || {})[x.name] > Date.now(),
       watchedMs: sameStream ? c.watchedMs : 0,
@@ -1419,7 +1447,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'hello':
       case 'heartbeat': {
         if (msg.me) await rememberMe(msg.me);
-        if (msg.type === 'heartbeat') await serial(() => onHeartbeat(msg, tabId));
+        if (msg.type === 'heartbeat') {
+          await serial(() => onHeartbeat(msg, tabId));
+          if (Array.isArray(msg.flames)) await serial(() => noteFlames(msg.flames, tabId));
+        }
         const { settings, state } = await load();
         return {
           farm: state.running && tabId != null && (tabId === state.tabId || (settings.options.secondTab && tabId === state.pin.tabId)),

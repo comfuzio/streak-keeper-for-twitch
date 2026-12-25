@@ -156,6 +156,7 @@ function renderDashboard(st) {
   for (const item of queue) {
     const tags = [];
     if (item.tab) tags.push(el('span', { class: 'tag tabtag', text: `tab ${item.tab}`, title: `Playing in farming tab ${item.tab}` }));
+    if (item.flame && item.live) tags.push(el('span', { class: 'tag rush', text: '🔥', title: 'Twitch shows a flame: this channel still needs you for its streak' }));
     if (item.quick) tags.push(el('span', { class: 'tag rush', text: '⚡', title: '⚡ Priority: watched as soon as it goes live' }));
     if (item.pin) tags.push(el('span', { class: 'tag', text: `📌${item.pin}`, title: 'Pinned: goes first' }));
     tags.push(el('span', { class: 'tag', text: item.profile }));
