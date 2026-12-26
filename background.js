@@ -220,6 +220,19 @@ async function load() {
 async function saveState(state) {
   await chrome.storage.local.set({ state });
   updateBadge(state);
+  keepAwake(state);
+}
+
+/* While a channel is being watched, keep the computer and its screen on. The screen matters too: once
+   it turns off, the browser counts every window as hidden and won't start the next stream. */
+function keepAwake(state) {
+  if (!chrome.power) return; // Firefox has no such API
+  try {
+    if (state.running && (state.current || state.pin.current)) chrome.power.requestKeepAwake('display');
+    else chrome.power.releaseKeepAwake();
+  } catch {
+    /* not supported in this browser build */
+  }
 }
 
 async function addLog(type, channel, text) {
@@ -561,8 +574,8 @@ async function wakeTab(tabId, label, ch) {
   const tab = await getTab(tabId);
   if (!tab) return;
   if (tab.active) {
-    // Already the shown tab of its window: the window itself is minimized or hidden.
-    await addLog('info', ch, `${label}: ${ch} won't start while its browser window is minimized. Leave that window open (it can be behind others).`);
+    // Already the shown tab of its window: the window itself is minimized or hidden, or the screen is off.
+    await addLog('info', ch, `${label}: ${ch} won't start while its browser window is minimized or the screen is off. Leave that window open (it can be behind others) and the screen on.`);
     return;
   }
   let prev = null;

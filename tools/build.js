@@ -31,6 +31,7 @@ for (const f of FILES) if (f !== 'manifest.json') fs.cpSync(path.join(ROOT, f), 
 
 const ffManifest = { ...manifest };
 delete ffManifest.minimum_chrome_version;
+ffManifest.permissions = manifest.permissions.filter((p) => p !== 'power'); // Firefox has no power API
 ffManifest.background = { scripts: ['background.js'] }; // Firefox runs MV3 backgrounds as event pages, not service workers
 ffManifest.browser_specific_settings = {
   gecko: {

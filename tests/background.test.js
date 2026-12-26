@@ -48,6 +48,7 @@ const chrome = {
     onInstalled: { addListener: (f) => listeners.installed.push(f) },
     onStartup: { addListener: (f) => listeners.startup.push(f) }
   },
+  power: { level: null, requestKeepAwake(l) { this.level = l; }, releaseKeepAwake() { this.level = null; } },
   action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}, setTitle: async (o) => { chrome.action._title = o.title; } }
 };
 
@@ -883,6 +884,29 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     await chrome.tabs.update(a, { active: false }).catch(() => {}); tabs.get(a).active = false; calls.removed.length = 0;
     await msg({ type: 'stop' }); await settle(10);
     check('neither on screen: both closed, still just stopped', calls.removed.length === 2 && !st().running && st().tabId == null && store.settings.options.secondTab === true, calls.removed);
+  }
+
+  console.log('# keep the computer awake');
+  {
+    const sx = clone(store.settings);
+    sx.channels = ['awakeone', 'awaketwo'].map((name) => ({ name, enabled: true, profileId: 'always' }));
+    sx.options.pinChannels = []; sx.options.secondTab = false;
+    await msg({ type: 'saveSettings', settings: sx }); await settle(4);
+    check('stopped: the computer may sleep', chrome.power.level === null, chrome.power.level);
+    liveMap = { awakeone: 'w1' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(15);
+    check('watching: computer and screen stay on', st().current === 'awakeone' && chrome.power.level === 'display', chrome.power.level);
+    liveMap = {}; advance(60000); await tick(); await settle(6);
+    check('nothing live: the computer may sleep', st().running && !st().current && chrome.power.level === null, chrome.power.level);
+    liveMap = { awaketwo: 'w2' }; advance(60000); await tick(); await settle(10);
+    check('live again: kept awake again', st().current === 'awaketwo' && chrome.power.level === 'display', chrome.power.level);
+    await msg({ type: 'stop' }); await settle(6);
+    check('Stop: the computer may sleep', chrome.power.level === null, chrome.power.level);
+    const power = chrome.power; delete chrome.power;
+    await msg({ type: 'start' }); await settle(15);
+    check('no power API (Firefox): still runs', st().running && st().current === 'awaketwo', st().statusText);
+    await msg({ type: 'stop' }); await settle(6);
+    chrome.power = power;
   }
 
   console.log('# who am I / followed / empty list');

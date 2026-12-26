@@ -5,9 +5,17 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.3.4.zip`
+Upload: `dist/streak-keeper-for-twitch-1.3.5.zip`
 
-### Changes in 1.3.4
+### Changes in 1.3.5
+**One new permission: `power`.**
+- Privacy practices: add the `power` justification (below).
+- Privacy policy page: re-upload `store/privacy-policy.html` (now lists `power`).
+- Description: add the "Keeps your computer awake" bullet (already in the text below).
+
+What's new: your computer and its screen stay on while a channel is being watched, so overnight farming no longer stops when the computer goes to sleep. Press Stop and it sleeps as usual. Also includes 1.3.4: Stop now switches everything off.
+
+### Changes in 1.3.4 (never uploaded, included in 1.3.5)
 No new permissions and no listing text to change.
 
 What's new: Stop now switches everything off. Bonus chests are no longer claimed in your normal Twitch tabs while stopped, and hidden farming tabs are closed.
@@ -75,6 +83,7 @@ Turn on a second farming tab and two channels are watched at the same time, each
 • Forces 160p to save bandwidth
 • Human-like random delays (1.5–4 s) before every click and channel switch
 • Self-healing: frozen, crashed or discarded tabs are reloaded automatically, and a background tab whose stream won't start is shown for a moment, then you're returned to your tab
+• Keeps your computer and its screen awake while a channel is being watched, and lets it sleep as usual after you press Stop
 • Farming tabs are labelled with the channel and a numbered icon
 • Optional scan of your Following › Live page
 • Dashboard with current target, progress, rotation queue and an activity log of every claim
@@ -123,6 +132,11 @@ Saves the user's channel list, time schedules, settings and a local activity log
 `alarms`
 ```
 Runs a check once per minute to see which scheduled channels are live, rotate to the next channel, and recover the watching tab if it has frozen, crashed or been discarded. Manifest V3 service workers are suspended between events, so alarms are the only reliable way to keep this schedule running.
+```
+
+`power`
+```
+Keeps the computer and its screen on while the extension is watching a channel the user chose. When the screen turns off, the browser does not start the next stream and the computer then goes to sleep, which stops the watching the user asked for. The request is released when the user presses Stop or when none of their channels are live.
 ```
 
 `tabs`
