@@ -41,7 +41,7 @@ A temporary add-on is removed when Firefox closes. That's normal: the store vers
      > Plain JavaScript, no build step except tools/build.js, which only swaps the manifest and wraps background.js to use the browser.* API. To test: log in to twitch.tv, open the popup › Channels, add one or two live channels (any on twitch.tv/directory), press Start. A tab opens on the first live channel and claims the Channel Points bonus when Twitch shows it (about every 15 minutes). The only other request is a JSON list of suggested channels from e-arena.gr (data only, no code).
 6. Add images on the add-on's **Edit Product Page** › **Media**:
    - **Icon:** `icons/icon128.png`.
-   - **Screenshots:** the four `store/screenshot-*.png`, or `store/promo/streak-keeper-1200x628-en.jpg`.
+   - **Screenshots:** the five `store/firefox/screenshot-*.png` (not the ones in `store/`: those show the keep-awake setting, which Firefox doesn't have).
 7. **Submit Version**. Listed add-ons are signed automatically and published after review. Usually that's hours to a few days, and you get an email.
 
 ## 3. Later updates

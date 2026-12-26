@@ -112,7 +112,7 @@ Made by e-arena.gr. Not affiliated with, endorsed or sponsored by Twitch Interac
 | Field | File |
 |---|---|
 | Store icon (128×128) | `icons/icon128.png` (inside the zip; also upload it in the listing) |
-| Screenshots (1280×800) | `screenshot-1-dashboard.png`, `screenshot-2-two-streams.png`, `screenshot-3-schedules.png`, `screenshot-4-settings.png` |
+| Screenshots (1280×800) | `screenshot-1-dashboard.png`, `screenshot-2-two-streams.png`, `screenshot-3-schedules.png`, `screenshot-4-settings.png`, `screenshot-5-streaks.png` |
 | Small promo tile (440×280) | `promo-small-440x280.png` |
 
 **Official URL / Homepage URL:** `https://e-arena.gr` (or the article URL once it's published)
