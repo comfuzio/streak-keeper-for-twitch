@@ -656,6 +656,8 @@ $('#addProfile').addEventListener('click', () => {
   save();
 });
 
+$('#awakeRow').hidden = !chrome.power; // Firefox can't do this
+
 document.querySelectorAll('[data-opt]').forEach((input) => {
   input.addEventListener('change', () => {
     const key = input.dataset.opt;

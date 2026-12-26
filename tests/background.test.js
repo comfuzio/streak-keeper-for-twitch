@@ -902,6 +902,14 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     check('live again: kept awake again', st().current === 'awaketwo' && chrome.power.level === 'display', chrome.power.level);
     await msg({ type: 'stop' }); await settle(6);
     check('Stop: the computer may sleep', chrome.power.level === null, chrome.power.level);
+    await msg({ type: 'start' }); await settle(15);
+    const off = clone(store.settings); off.options.keepAwake = false;
+    await msg({ type: 'saveSettings', settings: off }); await settle(8);
+    check('setting off while watching: the computer may sleep', st().current === 'awaketwo' && chrome.power.level === null, chrome.power.level);
+    delete off.options.keepAwake;
+    await msg({ type: 'saveSettings', settings: off }); await settle(8);
+    check('on by default, also for older settings', store.settings.options.keepAwake === true && chrome.power.level === 'display', chrome.power.level);
+    await msg({ type: 'stop' }); await settle(6);
     const power = chrome.power; delete chrome.power;
     await msg({ type: 'start' }); await settle(15);
     check('no power API (Firefox): still runs', st().running && st().current === 'awaketwo', st().statusText);

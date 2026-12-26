@@ -103,6 +103,7 @@ h3 {
 .feedback { margin: 10px 0 2px; color: var(--muted); text-align: center; }
 .small { font-size: 11px; }
 .warn { color: var(--amber); margin-top: 4px; }
+.alert { color: #ff6b6b; font-weight: 600; margin: 5px 0 8px; }
 #statusText { margin: 6px 0 8px; min-height: 18px; }
 
 .badge {

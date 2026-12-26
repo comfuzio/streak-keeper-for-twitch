@@ -5,7 +5,12 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.3.5.zip`
+Upload: `dist/streak-keeper-for-twitch-1.3.6.zip`
+
+### Changes in 1.3.6
+No permissions beyond the `power` one from 1.3.5. If 1.3.5 was never published, also do its steps below.
+
+What's new: "Keep the computer and screen on" is now a setting. It's on by default; leave it on for overnight farming.
 
 ### Changes in 1.3.5
 **One new permission: `power`.**

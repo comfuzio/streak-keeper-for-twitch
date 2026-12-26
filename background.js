@@ -45,6 +45,7 @@ const DEFAULT_SETTINGS = {
     shareStreaks: false,   // click Twitch's "Share" on the "N-stream streak reached!" popup in farming tabs
     claimInAllTabs: true,
     pinTab: false,         // pinned tabs show only an icon, so off by default (the tab title shows the channel)
+    keepAwake: true,       // computer and screen stay on while a channel is being watched
     wakeTabs: true,        // briefly show a background farming tab whose stream won't start, then switch back
     labelTabs: true,       // tab title "▶ channel · SK 1" and a numbered tab icon
     lightTabs: true,       // farming tabs: hide chat messages (less CPU/GPU); the bonus chest still works
@@ -200,6 +201,7 @@ function sanitizeSettings(raw) {
     whenAllDone: o.whenAllDone === 'stay' ? 'stay' : 'top',
     showSuggestions: o.showSuggestions !== false,
     finishCurrent: o.finishCurrent !== false,
+    keepAwake: o.keepAwake !== false,
     wakeTabs: o.wakeTabs !== false,
     labelTabs: o.labelTabs !== false,
     lightTabs: o.lightTabs !== false,
@@ -220,15 +222,17 @@ async function load() {
 async function saveState(state) {
   await chrome.storage.local.set({ state });
   updateBadge(state);
-  keepAwake(state);
+  await keepAwake(state);
 }
 
 /* While a channel is being watched, keep the computer and its screen on. The screen matters too: once
    it turns off, the browser counts every window as hidden and won't start the next stream. */
-function keepAwake(state) {
+async function keepAwake(state) {
   if (!chrome.power) return; // Firefox has no such API
+  const { settings } = await chrome.storage.local.get('settings');
+  const on = mergeSettings(settings).options.keepAwake;
   try {
-    if (state.running && (state.current || state.pin.current)) chrome.power.requestKeepAwake('display');
+    if (on && state.running && (state.current || state.pin.current)) chrome.power.requestKeepAwake('display');
     else chrome.power.releaseKeepAwake();
   } catch {
     /* not supported in this browser build */
