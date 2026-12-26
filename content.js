@@ -89,7 +89,7 @@
 
   function updateRole(resp) {
     if (resp && typeof resp.farm === 'boolean') {
-      role = { farm: resp.farm, scan: !!resp.scan, slot: resp.slot === 2 ? 2 : 1, options: resp.options || {} };
+      role = { on: !!resp.on, farm: resp.farm, scan: !!resp.scan, slot: resp.slot === 2 ? 2 : 1, options: resp.options || {} };
       labelTab();
       applyLight();
       if (role.farm && !prefsApplied) {
@@ -339,13 +339,20 @@
     return el ? el.textContent.trim() : null;
   }
 
+  // Stopped means off everywhere, your normal Twitch tabs included.
+  const mayClaim = () => role.on && (role.farm || role.options.claimInAllTabs);
+
   async function tryClaim() {
     if (claiming || !alive()) return;
-    if (!role.farm && !role.options.claimInAllTabs) return;
-    if (!findClaimButton()) return;
+    if (!mayClaim() || !findClaimButton()) return;
     claiming = true;
     try {
       await sleep(rand(1500, 4000)); // human-like pause
+      // Our copy of "is it on?" can be 20 s old: ask again, so nothing is claimed after Stop.
+      const now = await send({ type: 'hello' });
+      if (!now) return;
+      updateRole(now);
+      if (!mayClaim()) return;
       const btn = findClaimButton();
       if (btn && btn.isConnected && !btn.disabled) {
         btn.click();
@@ -454,6 +461,7 @@
 
   function startObserver() {
     observer = new MutationObserver((records) => {
+      if (!role.on) return;
       if (!streakHint) {
         outer: for (const r of records) {
           for (const n of r.addedNodes) {

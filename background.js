@@ -962,6 +962,7 @@ async function bumpHistoryChest(channel) {
 /** Twitch itself confirmed the watch streak ("265-stream streak reached!"). */
 async function onStreakToast(msg) {
   const { settings, state } = await load();
+  if (!state.running) return;
   const ch = cleanName(msg.channel);
   const n = parseInt(msg.streak, 10);
   if (!validName(ch) || !(n > 0)) return;
@@ -1004,6 +1005,7 @@ function readyToLeave(settings, c) {
 
 /** You watching one of your channels yourself, in a normal tab of this browser, counts too. */
 async function onOwnWatching(msg, settings, state) {
+  if (!state.running) return;
   const ch = cleanName(msg.channel);
   if (msg.page !== 'channel' || !settings.channels.some((c) => c.name === ch)) return;
   if (!(state.live[ch] && state.live[ch].live)) return;
@@ -1233,11 +1235,29 @@ async function start() {
 async function stop(reason) {
   const { state } = await load();
   state.running = false;
+  // A farming tab left playing would go on collecting points. Close it, unless it's the one on screen:
+  // you may be watching it, and it's an ordinary tab from now on.
+  const close = [];
+  for (const rec of [state, state.pin]) {
+    const tab = await getTab(rec.tabId);
+    if (tab && tab.active) continue;
+    if (tab) close.push(tab.id);
+    rec.tabId = null;
+  }
+  if (state.scanTabId != null) close.push(state.scanTabId);
+  state.scanTabId = null;
   state.current = null;
   state.pin.current = null;
   setStatus(state, 'stopped', reason || 'Stopped');
   setStatus(state.pin, 'stopped', '');
-  await saveState(state);
+  await saveState(state); // before closing, so a closed tab isn't taken for one you closed
+  for (const id of close) {
+    try {
+      await chrome.tabs.remove(id);
+    } catch {
+      /* already gone */
+    }
+  }
   await addLog('info', null, reason || 'Farming stopped');
 }
 
@@ -1446,13 +1466,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (msg && msg.type) {
       case 'hello':
       case 'heartbeat': {
-        if (msg.me) await rememberMe(msg.me);
-        if (msg.type === 'heartbeat') {
+        const on = (await load()).state.running; // stopped = off: nothing is counted or noted
+        if (on && msg.me) await rememberMe(msg.me);
+        if (on && msg.type === 'heartbeat') {
           await serial(() => onHeartbeat(msg, tabId));
           if (Array.isArray(msg.flames)) await serial(() => noteFlames(msg.flames, tabId));
         }
         const { settings, state } = await load();
         return {
+          on: !!state.running,
           farm: state.running && tabId != null && (tabId === state.tabId || (settings.options.secondTab && tabId === state.pin.tabId)),
           slot: tabId != null && tabId === state.tabId ? 1 : 2,
           scan: tabId != null && tabId === state.scanTabId,
@@ -1547,7 +1569,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
       state.pin.current = null;
       await saveState(state);
       const { settings } = await load();
-      if (settings.options.secondTab) {
+      if (settings.options.secondTab && state.running) {
         await addLog('info', null, 'Second farming tab was closed — switched to one tab');
         settings.options.secondTab = false;
         await chrome.storage.local.set({ settings });
@@ -1564,7 +1586,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'tick') {
     serial(tick);
-    refreshPromos(false).catch(() => {});
+    load().then(({ state }) => state.running && refreshPromos(false)).catch(() => {});
   }
 });
 

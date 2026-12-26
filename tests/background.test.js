@@ -78,13 +78,13 @@ async function fetchMock(url, opts) {
 const ctx = vm.createContext({
   chrome, fetch: fetchMock, console, structuredClone, URL, URLSearchParams, Promise,
   Date: FakeDate,
-  setTimeout: (fn, ms) => realSetTimeout(fn, Math.max(0, (ms || 0) / 200)),
+  setTimeout: (fn, ms) => realSetTimeout(fn, Math.max(0, (ms || 0) / 800)),
   clearTimeout, AbortController, Math, JSON, Object, Array, Set, String, Number, Error
 });
 vm.runInContext(SRC, ctx);
 
 // ---- helpers
-const settle = (n = 6) => new Promise(async (r) => { for (let i = 0; i < n; i++) await new Promise((q) => realSetTimeout(q, 40)); r(); });
+const settle = (n = 6) => new Promise(async (r) => { for (let i = 0; i < n; i++) await new Promise((q) => realSetTimeout(q, 16)); r(); });
 function msg(m, tabId = null) {
   return new Promise((res) => listeners.msg[0](m, { tab: tabId != null ? { id: tabId } : undefined }, res));
 }
@@ -434,10 +434,17 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     advance(60000);
     await msg({ type: 'refresh' }); await settle(4);
     for (let i = 0; i < 48; i++) { advance(20000); await msg({ type: 'heartbeat', page: 'channel', channel: 'mine', playing: true }, 5151); }
+    check('stopped: your own watching is not counted', !(st().credit.mine.streamKey === 'c3' && st().credit.mine.watchedMs > 0), st().credit.mine);
+    { const s2 = clone(store.settings); s2.channels = [{ name: 'busy', enabled: true, profileId: 'always' }, { name: 'mine', enabled: true, profileId: 'always' }]; s2.options.rushLongStreams = false; s2.options.secondTab = false; await msg({ type: 'saveSettings', settings: s2 }); }
+    liveMap.busy = 'z1';
+    await msg({ type: 'start' }); await settle(15);
+    for (let i = 0; i < 48; i++) { advance(20000); await msg({ type: 'heartbeat', page: 'channel', channel: 'mine', playing: true }, 5151); }
     await settle(4);
     check('own tab 16 min, no chest -> not done yet', !st().credit.mine.done, st().credit.mine);
     await msg({ type: 'claimed', channel: 'mine' }, 5151); await settle(4);
     check('chest in own tab -> done (you)', st().credit.mine.done && st().credit.mine.doneReason === 'you', st().credit.mine);
+    await msg({ type: 'stop' }); await settle(6);
+    { const s2 = clone(store.settings); s2.options.rushLongStreams = true; await msg({ type: 'saveSettings', settings: s2 }); await settle(4); }
   }
 
   console.log('# watch now');
@@ -851,8 +858,36 @@ const beat = (ch, extra = {}) => msg({ type: 'heartbeat', page: 'channel', chann
     await msg({ type: 'stop' }); await settle(6);
   }
 
+  console.log('# stop means off');
+  {
+    const sx = clone(store.settings);
+    sx.channels = ['offone', 'offtwo'].map((name) => ({ name, enabled: true, profileId: 'always' }));
+    sx.options.pinChannels = []; sx.options.secondTab = true; sx.options.rushLongStreams = false; sx.options.claimInAllTabs = true;
+    await msg({ type: 'saveSettings', settings: sx });
+    liveMap = { offone: 'x1', offtwo: 'x2' }; liveSince = {};
+    await msg({ type: 'start' }); await settle(25);
+    const a = st().tabId, b = st().pin.tabId;
+    check('running: tabs may claim', a != null && b != null && (await msg({ type: 'hello' }, 4242)).on === true, [a, b]);
+    await chrome.tabs.update(a, { active: true }); calls.removed.length = 0;
+    await msg({ type: 'stop' }); await settle(10);
+    check('stopped: no tab may claim, yours included', (await msg({ type: 'hello' }, 4242)).on === false && (await msg({ type: 'hello' }, a)).farm === false);
+    check('hidden farming tab closed, the one on screen kept', calls.removed.join() === String(b) && tabs.has(a), calls.removed);
+    check('"use 2 tabs" is still on', store.settings.options.secondTab === true);
+    const logs = store.log.length, credit = JSON.stringify(st().credit);
+    await msg({ type: 'streakToast', channel: 'offone', streak: 5 }, a);
+    for (let i = 0; i < 5; i++) { advance(20000); await msg({ type: 'heartbeat', me: 'someoneelse', page: 'channel', channel: 'offone', playing: true, flames: ['offtwo'] }, a); }
+    await tick(); await settle(6);
+    check('stopped: nothing counted, logged or opened', store.log.length === logs && JSON.stringify(st().credit) === credit && st().pin.tabId == null, store.log[0]);
+    await msg({ type: 'start' }); await settle(25);
+    check('start again: reuses the tab left open, reopens tab 2', st().tabId === a && st().pin.tabId != null && st().running, [st().tabId, a, st().pin.tabId]);
+    await chrome.tabs.update(a, { active: false }).catch(() => {}); tabs.get(a).active = false; calls.removed.length = 0;
+    await msg({ type: 'stop' }); await settle(10);
+    check('neither on screen: both closed, still just stopped', calls.removed.length === 2 && !st().running && st().tabId == null && store.settings.options.secondTab === true, calls.removed);
+  }
+
   console.log('# who am I / followed / empty list');
   {
+    await msg({ type: 'start' }); await settle(15);
     await msg({ type: 'hello', me: 'OGComfuzio' }, 777);
     await msg({ type: 'followingLive', names: ['nalaplayss', 'MagicMagyTv', 'bad name!'], loggedIn: true }, 777);
     await msg({ type: 'followingLive', names: ['littleswedish'], loggedIn: true }, 777);

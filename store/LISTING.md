@@ -5,7 +5,12 @@ Copy each block into the matching field of the Developer Dashboard.
 ---
 
 ## Package
-Upload: `dist/streak-keeper-for-twitch-1.3.3.zip`
+Upload: `dist/streak-keeper-for-twitch-1.3.4.zip`
+
+### Changes in 1.3.4
+No new permissions and no listing text to change.
+
+What's new: Stop now switches everything off. Bonus chests are no longer claimed in your normal Twitch tabs while stopped, and hidden farming tabs are closed.
 
 ### Changes in 1.3.3
 No new permissions and no listing text to change.
